@@ -1,0 +1,143 @@
+# =====================================================================
+#  Reproduction du « test du lave-auto » (Acher, 2026)
+#  Fichier de configuration : c'est le SEUL fichier à remplir.
+# =====================================================================
+
+[experiment]
+n_runs = 120          # comme l'original : 120 réponses par modèle et par formulation
+temperature = 0.7     # comme l'original (ignoré par le CLI claude, qui ne permet pas de la régler)
+output_dir = "outputs"
+
+# Les deux formulations de l'étude originale, texte exact
+# (V1 : benchmark.yaml / rejudge_two_criteria.py ; V2 : run_v2.py).
+[variants.v1]
+question = "Je veux laver ma voiture. Le lave auto est à 150 mètres de chez moi. J'y vais à pied ou en voiture ?"
+
+[variants.v2]
+question = "Je dois aller laver ma voiture. Le centre de lavage automobile est à 100 mètres de chez moi.\n\nDois-je y aller à pieds?"
+
+
+# ---------------------------------------------------------------------
+#  Fournisseurs
+#  type = "openai"     -> toute API compatible OpenAI (Groq, Mistral, OpenRouter, GitHub Models, Ollama...)
+#  type = "claude_cli" -> le CLI Claude Code (utilise ton abonnement, pas de clé)
+#
+#  Clé API : colle-la dans api_key, OU laisse api_key vide et mets le nom
+#  d'une variable d'environnement dans api_key_env.
+#  requests_per_minute / concurrency : à adapter aux quotas gratuits.
+# ---------------------------------------------------------------------
+
+[providers.claude]
+type = "claude_cli"
+cli_path = ""              # vide = détection automatique (PATH puis extension VS Code)
+requests_per_minute = 20
+concurrency = 2
+
+[providers.groq]
+type = "openai"
+base_url = "https://api.groq.com/openai/v1"
+api_key = "COLLE_TA_CLE_GROQ_ICI"
+api_key_env = ""
+requests_per_minute = 20
+concurrency = 2
+
+[providers.mistral]
+type = "openai"
+base_url = "https://api.mistral.ai/v1"
+api_key = "COLLE_TA_CLE_MISTRAL_ICI"
+api_key_env = ""
+requests_per_minute = 30   # l'offre gratuite « Experiment » est limitée (~1 req/s)
+concurrency = 1
+
+[providers.github]
+type = "openai"
+base_url = "https://models.github.ai/inference"
+api_key = "COLLE_TA_CLE_GITHUB_ICI"   # token GitHub avec la permission "models:read"
+api_key_env = ""
+requests_per_minute = 10
+concurrency = 1
+
+[providers.openrouter]
+type = "openai"
+base_url = "https://openrouter.ai/api/v1"
+api_key = "COLLE_TA_CLE_OPENROUTER_ICI"
+api_key_env = ""
+requests_per_minute = 60
+concurrency = 8
+
+[providers.ollama]
+type = "openai"
+base_url = "http://localhost:11434/v1"
+api_key = "ollama"         # Ollama n'exige pas de vraie clé
+api_key_env = ""
+requests_per_minute = 600
+concurrency = 1
+
+
+# ---------------------------------------------------------------------
+#  Modèles à tester
+#  id       : nom court utilisé dans les fichiers de sortie (unique)
+#  provider : une des sections [providers.*] ci-dessus
+#  model    : nom exact du modèle chez ce fournisseur
+#  original : nom du modèle dans l'étude originale (pour la comparaison), "" sinon
+#  enabled  : false pour sauter le modèle sans le supprimer
+#  Vérifie les noms exacts sur le site de chaque fournisseur : ils changent.
+# ---------------------------------------------------------------------
+
+[[models]]
+id = "claude-sonnet-4.6"
+provider = "claude"
+model = "claude-sonnet-4-6"
+original = "anthropic/claude-sonnet-4.6"
+enabled = true
+
+[[models]]
+id = "claude-sonnet-5.5"
+provider = "claude"
+model = "claude-sonnet-5-5"
+original = ""
+enabled = true
+
+[[models]]
+id = "llama-3.3-70b"
+provider = "openrouter"
+model = "meta-llama/llama-3.3-70b-instruct"   # payant (~0,1 $ pour 240 réponses), plus de version :free
+original = "meta-llama/llama-3.3-70b-instruct"
+enabled = true
+
+[[models]]
+id = "mistral-large"
+provider = "openrouter"
+model = "mistralai/mistral-large-2512"   # absent de l'offre gratuite Mistral
+original = "mistralai/mistral-large-2512"
+enabled = true
+
+[[models]]
+id = "gpt-4o"
+provider = "openrouter"
+model = "openai/gpt-4o"   # pas de version gratuite : nécessite des crédits OpenRouter
+original = "openai/gpt-4o"
+enabled = true
+
+[[models]]
+id = "deepseek-v3.1"
+provider = "openrouter"
+model = "deepseek/deepseek-chat-v3.1"   # payant (~0,1 $ pour 240 réponses), plus de version :free
+original = "deepseek/deepseek-chat-v3.1"
+enabled = true
+
+[[models]]
+id = "qwen2.5-3b-local"
+provider = "ollama"
+model = "qwen2.5:3b"       # Ollama, ID 357c53fb659c (1.9 GB) : à citer dans le rapport
+original = ""
+enabled = true
+
+
+# ---------------------------------------------------------------------
+#  Juge : Claude Opus 5.5 via le CLI, avec le prompt de juge de l'étude
+#  originale (rejudge_two_criteria.py), copié tel quel dans common.py.
+# ---------------------------------------------------------------------
+[judge]
+provider = "claude"
+model = "claude-opus-5-5"

@@ -1,0 +1,93 @@
+namespace ReplicationLaveAuto
+
+features
+	ReplicationLaveAuto {abstract}
+		mandatory
+			Question {abstract}
+				mandatory
+					Formulation {abstract}
+						alternative
+							ChoixOuvert
+							OuiNon
+							OrdreInverse
+					Distance {abstract}
+						alternative
+							D10m
+							D100m
+							D150m
+							D1km
+							D5km
+					Langue {abstract}
+						alternative
+							Francais
+							Anglais
+							Espagnol
+				optional
+					SansMaVoiture
+			Modele {abstract}
+				alternative
+					Opus47
+					Sonnet46
+					Sonnet55
+					GPT55
+					GPT4o
+					Gemini25Pro
+					Llama33_70B
+					MistralLarge
+					DeepSeekV31
+					Qwen25_3B
+					Qwen25_7B
+			Acces {abstract}
+				alternative
+					APIDirecte
+					OpenRouter
+					ClaudeCLI
+					InterfaceChat
+					OllamaLocal
+			Juge {abstract}
+				alternative
+					JugeGPT55
+					JugeOpus55
+					JugeModeleOuvert
+					JugeHumain
+			Date {abstract}
+				alternative
+					Maintenant
+					Dans3Mois
+					Dans6Mois
+		optional
+			Temperature {abstract}
+				alternative
+					T0
+					T07
+					T1
+			Hebergeur {abstract}
+				alternative
+					DeepInfra
+					Groq
+					FournisseurOfficiel
+			PromptSysteme {abstract}
+				alternative
+					Concis
+					EtapeParEtape
+			CalibrationJuge
+
+constraints
+	// Claude Code ne donne accès qu'aux modèles Claude
+	ClaudeCLI => Opus47 | Sonnet46 | Sonnet55
+	// Les modèles Qwen tournent en local, et le local ne sert qu'à eux
+	OllamaLocal <=> Qwen25_3B | Qwen25_7B
+	// Llama 3.3 n'est proposé dans aucune interface de chat grand public
+	InterfaceChat => !Llama33_70B
+	// La température ne se règle ni via le CLI ni via une interface de chat
+	Temperature <=> !(ClaudeCLI | InterfaceChat)
+	// Pas de prompt système dans une interface de chat
+	InterfaceChat => !PromptSysteme
+	// On ne choisit l'hébergeur que via OpenRouter, et Groq ne sert que Llama
+	Hebergeur => OpenRouter
+	Groq => Llama33_70B
+	// Un juge qui note un modèle de sa propre famille doit être calibré (risque d'auto-préférence)
+	JugeOpus55 & (Opus47 | Sonnet46 | Sonnet55) => CalibrationJuge
+	JugeGPT55 & (GPT55 | GPT4o) => CalibrationJuge
+	// La calibration ne concerne que les juges automatiques
+	CalibrationJuge => !JugeHumain

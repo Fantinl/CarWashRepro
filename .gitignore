@@ -1,0 +1,8 @@
+# Contient les clés API : ne jamais versionner
+repro/config.toml
+__pycache__/
+*.pyc
+# Journaux d'exécution locaux
+repro/outputs_*.log
+# Notes perso
+Choix.md

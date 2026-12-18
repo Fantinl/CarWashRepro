@@ -1,0 +1,11 @@
+# Liste blanche : surtout pas repro/config.toml, qui contient les clés API
+*
+!original/results_rejudge_v1.json
+!original/results_rejudge_v2.json
+!scripts/*.sh
+!repro/*.py
+!repro/run_all.sh
+!repro/config.example.toml
+!repro/README.md
+!repro/outputs/*.jsonl
+!repro/outputs/*.csv
